@@ -392,6 +392,8 @@ table.cgrid select{font:inherit;padding:6px 8px;border:1px solid var(--line);bor
 .skres{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--okbg)}.skkey{display:inline-flex;align-items:center;gap:6px;margin-right:14px}.skkey i{display:inline-block;width:26px;height:0;border-top:3px solid var(--ink)}.skkey i.ans{border-top:6px solid var(--f2);opacity:.5}.skmodel{margin:6px 0}
 .skgal{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 14px}.skgal figure{margin:0;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}.skgal figcaption{font-size:12px;margin-top:3px}.skthumb .sk{stroke-width:2}.skthumb .fpath.ans{stroke-width:4}.skthumb .gl{fill:none;stroke:var(--grid)}.skthumb .gl.zero{stroke:var(--gridmaj)}.skthumb .skdot{r:3.5}.skr.yes{color:var(--ok)}.skr.close{color:var(--form)}.skr.no{color:var(--no)}.skt{margin:8px 0}
 .matwrap{display:flex;align-items:center;gap:10px;margin:6px 0}.matlab{font-size:17px}.mgrid.mat{display:grid;gap:6px;border-left:3px solid var(--ink);border-right:3px solid var(--ink);border-radius:8px;padding:6px 10px;width:max-content;max-width:100%}.mgrid.mat .mcell{padding:3px;min-width:0}.mgrid.mat .mcell .mq{display:none}.vfig .fseg.vec{stroke:var(--f1);stroke-width:3}
+body:not(.isT) .seg[aria-label="View"]{display:none}
+.lockln{font-size:13px;font-weight:500;margin-left:12px;color:var(--muted,#667)}
 </style>
 <script>/** MathLive 0.111.4 */
     (function(global,factory){typeof exports === 'object' && typeof module !== 'undefined' ? factory(exports) : typeof define === 'function' && define.amd ? define(['exports'],factory):(global = typeof globalThis !== 'undefined' ? globalThis : global || self, factory(global.MathLive = {}));})(this, (function (exports) { 'use strict';
@@ -13114,7 +13116,7 @@ function statusChip(sc, kind) {
   return `<span class="chip0 mid">In progress · ${p}%</span>`;
 }
 function renderHub() {
-  const sem = G.get('sem', 'sem2');
+  const sem = G.get('sem', 'sem1');
   const host = $('#hub');
   const S = COURSE.semesters.find(s => s.id === sem);
   host.innerHTML = `<div class="hubhead"><div><h2>Your lessons</h2><p class="muted">Finish a lesson with at least ${Math.round(COURSE.passMark * 100)}% to open its review.</p></div></div>`;
@@ -13162,13 +13164,13 @@ function renderHub() {
 
 // ---------- teacher: course overview ----------
 function renderCourse() {
-  const sem = G.get('sem', 'sem2');
+  const sem = G.get('sem', 'sem1');
   const S = COURSE.semesters.find(s => s.id === sem);
   const host = $('#course');
   const unlocked = G.get('unlocked', {});
   const builtActs = [];
   S.units.forEach(n => COURSE.units.find(u => u.n === n).halves.forEach(t => { if (t !== '|' && COURSE.built[t[0]]?.lesson) builtActs.push([t[0], COURSE.built[t[0]]]); }));
-  host.innerHTML = `<div class="hubhead"><div><h2>Course overview</h2><p class="muted small">Preview: class numbers come from the <b>simulated class of 22</b>, plus this browser. Reviews open at ${Math.round(COURSE.passMark * 100)}% on the lesson, or when you open them for everyone.</p></div></div>`;
+  host.innerHTML = `<div class="hubhead"><div><h2>Course overview <a class="small lockln" href="#lock" title="Students on this browser won’t see the teacher pages">Lock teacher view on this browser</a></h2><p class="muted small">Preview: class numbers come from the <b>simulated class of 22</b>, plus this browser. Reviews open at ${Math.round(COURSE.passMark * 100)}% on the lesson, or when you open them for everyone.</p></div></div>`;
   host.querySelector('.hubhead').appendChild(semTabs(sem, (id) => { G.set('sem', id); renderCourse(); }));
   // per-unit lesson table
   S.units.forEach(n => {
@@ -13383,8 +13385,17 @@ function renderProjector() {
   });
   pauseOverlay(!!s.paused, 'Paused');
 }
+// ---------- teacher lock: the teacher pages open only in a browser unlocked with the private link (#unlock-<key>) ----------
+const cyrb53 = (s, seed = 0) => { let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return 4294967296 * (2097151 & h2) + (h1 >>> 0); };
+const TEACHER_HASH = 8006051700668512;
+const isTeacher = () => cyrb53(String(G.get('tkey', ''))) === TEACHER_HASH;
 function route() {
   const h = location.hash.slice(1) || 'hub';
+  if (h.startsWith('unlock-')) { const k = h.slice(7); if (cyrb53(k) === TEACHER_HASH) { G.set('tkey', k); location.replace('#course'); } else location.replace('#hub'); return; }
+  if (h === 'lock') { G.set('tkey', ''); location.replace('#hub'); return; }
+  document.body.classList.toggle('isT', isTeacher());
+  if (!isTeacher() && (h === 'course' || h === 'teacher' || h.startsWith('t-') || h.startsWith('p-'))) { location.replace(h.startsWith('t-') ? '#a-' + h.slice(2) : '#hub'); return; }
   let view = 'hub', act = null;
   if (h === 'course' || h === 'teacher') view = 'course';
   else if (h.startsWith('a-') && ACTS[h.slice(2)]) { view = 'act'; act = h.slice(2); }
