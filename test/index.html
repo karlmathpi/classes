@@ -123,6 +123,27 @@ button.ghost{background:none;border:1.5px solid var(--gridmaj);border-radius:8px
 button.ghost.sm{min-height:34px;padding:4px 12px}
 button:disabled{opacity:.4;cursor:default}
 button:focus-visible,input:focus-visible,textarea:focus-visible,math-field:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+.wrap.pv{}
+body.pview .wrap{display:block;max-width:none;padding:0}body.pview #rail,body.pview header,body.pview .progress,body.pview #version,body.pview #calcbtn,body.pview #calc,body.pview #mlwarn,body.pview #namebox{display:none!important}
+body.pview #main{padding:28px 48px 70px;max-width:none}body.pview #screen{font-size:1.32rem;max-width:1500px;margin:0 auto}
+body.pview .qs button.chk,body.pview .qs .act,body.pview .qs .fb,body.pview .qs .peers,body.pview .qs .mtext,body.pview .qs .attempts,body.pview .qs .mine{display:none!important}
+body.pview .qs{pointer-events:none}body.pview .vis{pointer-events:auto}
+.pconn.on{color:var(--ok)}.pconn.on::before{content:'● '}.pconn.off{color:var(--no);font-weight:600}
+.pfoot{display:flex;justify-content:space-between;gap:16px;position:fixed;left:0;right:0;bottom:0;padding:8px 48px;font-size:.85rem;color:var(--muted);background:var(--paper);border-top:1px solid var(--line)}
+.preveal,.presults{margin-top:12px;padding:10px 14px;border-radius:10px;border:1px solid var(--line)}.preveal{background:var(--okbg);border-color:var(--ok)}.preveal b,.presults b{margin-right:8px}.presults{background:var(--bg)}
+.presp{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;margin-top:6px}.presp div{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.95em}
+body.pview math-field::part(virtual-keyboard-toggle),body.pview math-field::part(menu-toggle){display:none}
+.pans{display:inline-block;margin:2px 18px 2px 0}
+.pbars{display:grid;gap:6px;margin:8px 0}.pbar{display:grid;grid-template-columns:2em 1fr 3em;align-items:center;gap:10px}.pbt{height:22px;background:var(--grid);border-radius:6px;overflow:hidden}.pbt i{display:block;height:100%;background:var(--f1)}.pbn{text-align:right;font-weight:600}
+#pauseov{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:var(--band);color:var(--bandink);text-align:center}#pauseov .pbig{font-size:clamp(2.2rem,7vw,5rem);font-weight:800;letter-spacing:-.01em}#pauseov p{font-size:1.1rem;opacity:.85}
+#pacenote{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;transition:.25s;z-index:900;background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;font-size:.95rem;pointer-events:none;max-width:90vw}#pacenote.on{opacity:1;transform:translate(-50%,0)}
+.sbtn.locked{opacity:.45}.sbtn.locked .sn::after{content:" 🔒";font-size:.7em}
+#livebar{display:none;border:2px solid var(--green);border-radius:12px;padding:12px 16px;margin:0 0 18px;background:var(--paper)}body.tview #livebar{display:block}
+#livebar .lbh{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}#livebar .lbh button{margin-left:auto}
+#livebar .lrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-top:1px dashed var(--line)}#livebar .llab{width:6.5em;font-weight:600;font-size:.9rem}
+#livebar select{font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);max-width:22em}
+#livebar .seg{display:inline-flex;border:1px solid var(--gridmaj);border-radius:8px;overflow:hidden}#livebar .seg button{border:0;background:var(--paper);color:var(--ink);padding:5px 12px;font:inherit;font-size:.9rem;cursor:pointer}#livebar .seg button+button{border-left:1px solid var(--gridmaj)}#livebar .seg button[aria-checked=true]{background:var(--green);color:#fff}
+#livebar .lchk{display:inline-flex;align-items:center;gap:6px;font-size:.92rem;margin-right:14px}#livebar .lnote{margin:6px 0 0}
 .mtext{position:relative;border:1px solid var(--gridmaj);border-radius:8px;background:var(--bg);color:var(--ink);margin-top:6px}
 .mtext:focus-within{outline:3px solid var(--accent);outline-offset:2px}
 .mt-ed{padding:10px 12px 30px;line-height:1.6;outline:none;white-space:pre-wrap;word-break:break-word;font:inherit;font-size:15px;color:inherit}
@@ -9869,11 +9890,11 @@ const Store = {
     this.data.drafts ||= {}; this.data.attempts ||= [];
     const st = G.get('student', null) || this.data.student; if (st) { this.data.student = st; G.set('student', st); }
   },
-  save() { try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) {} if (this.data.student) G.set('student', this.data.student); },
+  save() { if (location.hash.startsWith('#p-')) return; try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) {} if (this.data.student) G.set('student', this.data.student); },
   record(a) { if (LESSON.test && !a.item.endsWith('-peer')) this.data.attempts = this.data.attempts.filter(x => x.item !== a.item); this.data.attempts.push({ sid: this.data.student?.id || 'me', ...a, t: Date.now() }); this.save(); },
   mine(item) { return this.data.attempts.filter(a => a.item === item); },
   draft(k, v) { if (v === undefined) return this.data.drafts[k]; this.data.drafts[k] = v; this.save(); },
-  event(e) { (this.data.events ||= []).push({ ...e, t: Date.now() }); if (this.data.events.length > 2000) this.data.events.shift(); this.save(); },
+  event(e) { if (location.hash.startsWith('#p-')) return; (this.data.events ||= []).push({ ...e, t: Date.now() }); if (this.data.events.length > 2000) this.data.events.shift(); this.save(); },
   setPresence(state) {
     const p = this.data.presence || {}, now = Date.now();
     if (p.state !== state) {
@@ -10223,18 +10244,20 @@ function screenStatus(s) {
   return 'none';
 }
 function renderRail() {
-  const rail = $('#rail');
+  const rail = $('#rail'), paceOK = typeof paceAllowed === 'function' && inStudentAct() ? paceAllowed() : null;
   rail.innerHTML = LESSON.sections.map(sec => `<div class="sec"><div class="sech">${esc(sec.name)}</div>` +
     LESSON.screens.map((s, i) => s.section !== sec.id ? '' :
-      `<button class="sbtn ${i === cur ? 'on' : ''}" data-i="${i}"><span class="dot ${screenStatus(s)}"></span><span class="sn">${i + 1}</span><span class="st">${esc(s.title)}</span></button>`).join('') + '</div>').join('');
+      `<button class="sbtn ${i === cur ? 'on' : ''} ${paceOK && !paceOK.includes(i) ? 'locked' : ''}" data-i="${i}" ${paceOK && !paceOK.includes(i) ? 'aria-disabled="true" title="Locked by your teacher"' : ''}><span class="dot ${screenStatus(s)}"></span><span class="sn">${i + 1}</span><span class="st">${esc(s.title)}</span></button>`).join('') + '</div>').join('');
   rail.querySelectorAll('.sbtn').forEach(b => b.onclick = () => go(+b.dataset.i));
   const done = GRADED.filter(i => ['first', 'later'].includes(itemStatus(i.id))).length;
   if (LESSON.test) { const n = GRADED.filter(i => i.kind === 'frq' ? frqState(i).phase !== 'answer' : Store.mine(i.id).length).length; $('#prog').innerHTML = `<b>${n}</b> of ${GRADED.length} questions answered`; $('#progbar').style.width = pct(n, GRADED.length) + '%'; return; }
   $('#prog').innerHTML = `<b>${done}</b> of ${GRADED.length} checked items correct`;
   $('#progbar').style.width = pct(done, GRADED.length) + '%';
 }
-function go(i) {
-  cur = Math.max(0, Math.min(LESSON.screens.length - 1, i));
+function go(i, force) {
+  i = Math.max(0, Math.min(LESSON.screens.length - 1, i));
+  if (!force && typeof paceAllowed === 'function' && inStudentAct()) { const ok = paceAllowed(); if (ok && !ok.includes(i)) { paceNote(Pace.get(ACT).mode === 'follow' ? 'Your teacher is leading: stay on this screen.' : `Your teacher has opened screens ${ok[0] + 1}–${ok[ok.length - 1] + 1} for now.`); return; } }
+  cur = i;
   Store.draft('cur', cur);
   renderScreen(); renderRail();
   $('#main').scrollTop = 0; window.scrollTo({ top: 0 });
@@ -10253,6 +10276,7 @@ function renderScreen() {
     <div class="cols ${s.visual.kind === 'none' ? 'one' : ''} ${s.layout === 'stack' ? 'stack' : ''}"><div class="vis"></div><div class="qs"></div></div>
     <div class="pager"><button class="ghost" id="prev" ${cur === 0 ? 'disabled' : ''}>← Back</button><button class="ghost" id="next" ${cur === LESSON.screens.length - 1 ? 'disabled' : ''}>Next →</button></div>`;
   $('#prev').onclick = () => go(cur - 1); $('#next').onclick = () => go(cur + 1);
+  if (typeof paceAllowed === 'function' && inStudentAct()) { const ok = paceAllowed(); if (ok) { if (!ok.includes(cur - 1)) $('#prev').disabled = true; if (!ok.includes(cur + 1)) $('#next').disabled = true; } }
   renderVisual(s, $('.vis', main));
   const qs = $('.qs', main);
   s.items.forEach(it => { const box = document.createElement('section'); box.className = 'item'; box.dataset.id = it.id; qs.appendChild(box); renderItem(s, it, box); });
@@ -12049,12 +12073,160 @@ function newReviewVersion() {
 
 // ====================== shell: routing between hub, activities and teacher views ======================
 // #hub (student home) · #course (teacher home) · #a-<activity> (student) · #t-<activity> (teacher)
+// ====================== live lesson: pacing, pause, projector view ======================
+// State is shared through this browser's storage for now (teacher window ↔ projector window ↔ student tabs);
+// with Microsoft sign-in it will be read from the SharePoint "Class sessions" list instead (students check every few seconds).
+const PACE_TTL = 3 * 60 * 1000; // a session nobody has touched for 3 minutes is over (so students at home are never stuck)
+const PROJ = location.hash.startsWith('#p-');
+const Pace = {
+  key: (act) => 'mm-pace-' + act,
+  raw(act) { try { return JSON.parse(localStorage.getItem(this.key(act)) || 'null'); } catch (e) { return null; } },
+  get(act) { const s = this.raw(act); return s && Date.now() - (s.ts || 0) < PACE_TTL ? s : null; },
+  set(act, patch) {
+    const s = { on: false, mode: 'follow', from: 0, to: 0, cur: 0, paused: false, reveal: {}, results: {}, ...(this.raw(act) || {}), ...patch, ts: Date.now() };
+    try { localStorage.setItem(this.key(act), JSON.stringify(s)); } catch (e) {}
+    try { paceBC?.postMessage({ act }); } catch (e) {}
+    paceChanged(act); return s;
+  }
+};
+let paceBC = null; try { paceBC = new BroadcastChannel('mm-pace'); paceBC.onmessage = (e) => paceChanged(e.data?.act); } catch (e) {}
+window.addEventListener('storage', (e) => { if (e.key && e.key.startsWith('mm-pace-')) paceChanged(e.key.slice(8)); });
+setInterval(() => { if (ACT && (inStudentAct() || PROJ)) paceChanged(ACT); }, 20000); // notice sessions that have expired
+// screens a student may visit right now (null = free)
+function paceAllowed() {
+  const s = Pace.get(ACT); if (!s || !s.on) return null;
+  const n = LESSON.screens.length, cl = (v) => Math.max(0, Math.min(n - 1, v | 0));
+  if (s.mode === 'follow') return [cl(s.cur)];
+  const a = cl(Math.min(s.from, s.to)), b = cl(Math.max(s.from, s.to)); return Array.from({ length: b - a + 1 }, (_, k) => a + k);
+}
+function pauseOverlay(on, sub) {
+  let ov = $('#pauseov');
+  if (!on) { if (ov) ov.remove(); return; }
+  if (!ov) { ov = document.createElement('div'); ov.id = 'pauseov'; document.body.appendChild(ov); }
+  ov.innerHTML = `<div><div class="pbig">Eyes up front</div><p>${esc(sub || 'Your teacher has paused the class.')}</p></div>`;
+}
+let paceLast = '';
+function paceChanged(act) {
+  if (!act || act !== ACT) return;
+  const s = Pace.get(ACT);
+  if (PROJ) { projStatus(s); const sid = s && LESSON.screens[s.cur | 0]?.id, psig = JSON.stringify(s ? [s.cur | 0, !!s.paused, !!s.reveal?.[sid], !!s.results?.[sid]] : null);
+    if (psig === paceLast) return; paceLast = psig; renderProjector(); return; }
+  const sig = JSON.stringify(s ? { ...s, ts: 0 } : null); // the teacher's keep-alive alone changes nothing on screen
+  if (sig === paceLast) return; paceLast = sig;
+  if (document.body.classList.contains('tview')) { renderLiveBar(); return; }
+  if (!inStudentAct()) return;
+  pauseOverlay(!!(s && s.paused));
+  const ok = paceAllowed();
+  if (ok && !ok.includes(cur)) go(s.mode === 'follow' ? ok[0] : (cur < ok[0] ? ok[0] : ok[ok.length - 1]), true);
+  else renderRail();
+}
+function paceNote(msg) {
+  let t = $('#pacenote'); if (!t) { t = document.createElement('div'); t.id = 'pacenote'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2600);
+}
+
+// ---------- teacher: the live-lesson bar above the class results ----------
+let paceBeat = null;
+function renderLiveBar() {
+  let bar = $('#livebar');
+  if (!bar) { bar = document.createElement('div'); bar.id = 'livebar'; $('#teacher').before(bar); }
+  const raw = Pace.raw(ACT), s = Pace.get(ACT) || { on: false, mode: 'follow', from: raw?.cur || 0, to: raw?.cur || 0, cur: raw?.cur || 0, paused: false, reveal: {}, results: {} };
+  const n = LESSON.screens.length, sid = LESSON.screens[s.cur]?.id;
+  const opts = (sel) => LESSON.screens.map((x, i) => `<option value="${i}" ${i === sel ? 'selected' : ''}>${i + 1}. ${esc(x.title)}</option>`).join('');
+  const nOpts = (sel) => LESSON.screens.map((x, i) => `<option value="${i}" ${i === sel ? 'selected' : ''}>${i + 1}</option>`).join('');
+  const mode = !s.on ? 'off' : s.mode;
+  bar.innerHTML = `<div class="lbh"><b>Live lesson</b><span class="small muted">Your screen controls the projector${s.on ? ' and the students' : ''}.</span><button class="ghost sm" id="lproj">Open projector view</button></div>
+    <div class="lrow"><span class="llab">Screen</span><button class="ghost sm" id="lprev" ${s.cur <= 0 ? 'disabled' : ''} aria-label="Previous screen">◀</button><select id="lcur" aria-label="Current screen">${opts(s.cur)}</select><button class="ghost sm" id="lnext" ${s.cur >= n - 1 ? 'disabled' : ''} aria-label="Next screen">▶</button></div>
+    <div class="lrow"><span class="llab">Students</span>
+      <div class="seg" role="radiogroup" aria-label="Student pacing">
+        <button role="radio" aria-checked="${mode === 'off'}" data-m="off">Free</button>
+        <button role="radio" aria-checked="${mode === 'follow'}" data-m="follow">Follow me</button>
+        <button role="radio" aria-checked="${mode === 'range'}" data-m="range">Screens</button></div>
+      <span class="lrange" ${mode === 'range' ? '' : 'hidden'}><select id="lfrom" aria-label="From screen">${nOpts(Math.min(s.from, s.to))}</select> to <select id="lto" aria-label="To screen">${nOpts(Math.max(s.from, s.to))}</select></span>
+      <button class="${s.paused ? 'primary' : 'ghost'} sm" id="lpause">${s.paused ? '▶ Resume class' : '❚❚ Pause class'}</button></div>
+    <div class="lrow"><span class="llab">Projector</span>
+      <label class="lchk"><input type="checkbox" id="lrev" ${s.reveal?.[sid] ? 'checked' : ''}> Reveal answers on this screen</label>
+      <label class="lchk"><input type="checkbox" id="lres" ${s.results?.[sid] ? 'checked' : ''}> Show class results (no names)</label></div>
+    <p class="small muted lnote">${s.on ? (s.mode === 'follow' ? 'Students are on the screen you choose here.' : `Students can only move between screens ${Math.min(s.from, s.to) + 1} and ${Math.max(s.from, s.to) + 1}.`) : 'Students move freely.'} Pacing ends by itself 3 minutes after you close this page. <i>Preview: this works between windows in this browser; with Microsoft sign-in it will reach every student's device.</i></p>`;
+  const setCur = (i) => { i = Math.max(0, Math.min(n - 1, i)); const p = { cur: i }; Pace.set(ACT, p); };
+  $('#lcur').onchange = (e) => setCur(+e.target.value);
+  $('#lprev').onclick = () => setCur(s.cur - 1); $('#lnext').onclick = () => setCur(s.cur + 1);
+  bar.querySelectorAll('.seg button').forEach(b => b.onclick = () => { const m = b.dataset.m; Pace.set(ACT, m === 'off' ? { on: false } : m === 'follow' ? { on: true, mode: 'follow' } : { on: true, mode: 'range', from: s.on && s.mode === 'range' ? s.from : s.cur, to: s.on && s.mode === 'range' ? s.to : s.cur }); });
+  const rf = $('#lfrom'), rt = $('#lto'); if (rf) { rf.onchange = () => Pace.set(ACT, { from: +rf.value }); rt.onchange = () => Pace.set(ACT, { to: +rt.value }); }
+  $('#lpause').onclick = () => Pace.set(ACT, { paused: !s.paused });
+  $('#lrev').onchange = (e) => Pace.set(ACT, { reveal: { ...(s.reveal || {}), [sid]: e.target.checked } });
+  $('#lres').onchange = (e) => Pace.set(ACT, { results: { ...(s.results || {}), [sid]: e.target.checked } });
+  $('#lproj').onclick = () => {
+    if (!Pace.get(ACT)) Pace.set(ACT, {});
+    const url = location.href.split('#')[0] + '#p-' + ACT;
+    const w = window.open(url, 'mm-projector', 'popup,width=1280,height=800');
+    if (!w) { const p = document.createElement('p'); p.className = 'small'; p.innerHTML = `Your browser blocked the new window. Open this address in another window and move it to the projector: <code></code>`; $('code', p).textContent = url; bar.appendChild(p); }
+  };
+}
+function startPaceBeat() { clearInterval(paceBeat); paceBeat = setInterval(() => { if (Pace.raw(ACT) && document.body.classList.contains('tview')) Pace.set(ACT, {}); }, 30000); }
+function stopPaceBeat() { clearInterval(paceBeat); paceBeat = null; const b = $('#livebar'); if (b) b.remove(); }
+
+// ---------- projector window ----------
+function answerHTML(it) {
+  if (it.kind === 'num' && typeof it.answer === 'number') return texHTML((it.prefix || '') + fmtNum(it.answer));
+  if (it.kind === 'mgrid' && it.cells?.every(c => typeof c.ans === 'number')) return it.cells.map(c => `<span class="pans">${texHTML((c.q || '') + (c.prefix && c.prefix !== '=' ? '\\quad ' + c.prefix : '=') + fmtNum(c.ans))}</span>`).join('');
+  if (it.kind === 'frq') return it.parts.filter(p => p.model).map(p => `<div><b>${esc(p.label || p.id)}</b> ${tx(p.model)}</div>`).join('');
+  if (it.answerTex) return texHTML(it.answerTex);
+  if (it.model) return tx(it.model);
+  return '';
+}
+function fmtNum(v) { return String(+(+v).toFixed(3)); }
+function resultsHTML(it, atts) {
+  const mine = atts.filter(a => a.item === it.id);
+  const bySid = {}; mine.forEach(a => (bySid[a.sid] ||= []).push(a));
+  const firsts = Object.values(bySid).map(l => l[0]), lasts = Object.values(bySid).map(l => l[l.length - 1]);
+  if (!firsts.length) return '<p class="muted">No answers yet.</p>';
+  if (it.kind === 'mc') {
+    const cnt = {}; lasts.forEach(a => cnt[a.resp] = (cnt[a.resp] || 0) + 1);
+    const max = Math.max(1, ...Object.values(cnt));
+    return `<div class="pbars">${it.options.map((o, k) => { const c = cnt[o.t] || 0; return `<div class="pbar"><span class="pbl">${String.fromCharCode(65 + k)}</span><span class="pbt"><i style="width:${100 * c / max}%"></i></span><span class="pbn">${c}</span></div>`; }).join('')}</div><p class="small muted">${lasts.length} students answered.</p>`;
+  }
+  if (it.kind === 'text') { let rs = lasts.map(a => a.resp).filter(r => r && r !== '(response)'); if (!rs.length) rs = (it.peers || []).map(p => typeof p === 'string' ? p : p.t || p.resp || '').filter(Boolean); const R = rng(rs.length * 7 + it.id.length); const pick = [...rs].sort(() => R() - 0.5).slice(0, 6);
+    return `<p class="small muted">${rs.length} responses · a few, without names:</p><div class="presp">${pick.map(r => `<div>${richHTML(r)}</div>`).join('')}</div>`; }
+  if (it.graded === false || firsts.every(a => a.ok === null)) return `<p>${firsts.length} students responded.</p>`;
+  const ok1 = firsts.filter(a => a.ok).length, okN = lasts.filter(a => a.ok).length;
+  const tc = {}; mine.forEach(a => (a.tags || []).forEach(t => tc[t] = (tc[t] || 0) + 1));
+  const top = Object.entries(tc).sort((a, b) => b[1] - a[1])[0];
+  return `<p><b>${pct(ok1, firsts.length)}%</b> right on the first try · <b>${pct(okN, lasts.length)}%</b> right now · ${firsts.length} students</p>${top ? `<p class="small">Most common mix-up: <b>${esc(TAGS[top[0]]?.name || top[0])}</b></p>` : ''}`;
+}
+let projSim = null;
+function projStatus(s) {
+  const el = $('.pconn'); if (!el) return;
+  el.className = 'pconn ' + (s ? 'on' : 'off');
+  el.textContent = s ? 'Following the Teacher view' : 'Not connected: open this from “Open projector view” in the Teacher view, in the same browser';
+}
+function renderProjector() {
+  const s = Pace.get(ACT) || Pace.raw(ACT) || { cur: 0 };
+  cur = Math.max(0, Math.min(LESSON.screens.length - 1, s.cur | 0));
+  renderScreen();
+  const sc = LESSON.screens[cur];
+  const main = $('#screen');
+  main.querySelectorAll('.pager').forEach(e => e.remove());
+  main.insertAdjacentHTML('beforeend', `<div class="pfoot"><span>${esc(LESSON.title)} · screen ${cur + 1} of ${LESSON.screens.length}</span><span class="pconn"></span></div>`);
+  projStatus(Pace.get(ACT));
+  if (s.reveal?.[sc.id] || s.results?.[sc.id]) projSim ||= simulateClass();
+  sc.items.forEach(it => {
+    const box = main.querySelector(`.item[data-id="${CSS.escape(it.id)}"]`); if (!box) return;
+    if (s.reveal?.[sc.id]) {
+      if (it.kind === 'mc') box.querySelectorAll('.opt').forEach((b, k) => { if (it.options[k]?.ok) b.classList.add('right'); });
+      const a = answerHTML(it); if (a) box.insertAdjacentHTML('beforeend', `<div class="preveal"><b>Answer</b> ${a}</div>`);
+    }
+    if (s.results?.[sc.id] && it.kind !== 'notes') box.insertAdjacentHTML('beforeend', `<div class="presults"><b>Class results</b>${resultsHTML(it, projSim.atts)}</div>`);
+  });
+  pauseOverlay(!!s.paused, 'Paused');
+}
 function route() {
   const h = location.hash.slice(1) || 'hub';
   let view = 'hub', act = null;
   if (h === 'course' || h === 'teacher') view = 'course';
   else if (h.startsWith('a-') && ACTS[h.slice(2)]) { view = 'act'; act = h.slice(2); }
   else if (h.startsWith('t-') && ACTS[h.slice(2)]) { view = 'tact'; act = h.slice(2); }
+  else if (h.startsWith('p-') && ACTS[h.slice(2)]) { view = 'proj'; act = h.slice(2); }
   // a locked review sends the student back to the hub
   if (view === 'act' && lessonOf(act)) {
     const topic = Object.keys(COURSE.built).find(k => COURSE.built[k].review === act);
@@ -12064,7 +12236,7 @@ function route() {
   if (inStudentAct() && Store.data.presence) Store.setPresence('away');
   stopLive();
   B.toggle('hview', view === 'hub'); B.toggle('cview', view === 'course');
-  B.toggle('aview', view === 'act'); B.toggle('tview', view === 'tact');
+  B.toggle('aview', view === 'act'); B.toggle('tview', view === 'tact'); B.toggle('pview', view === 'proj'); if (view !== 'tact') stopPaceBeat(); if (view !== 'act' && view !== 'proj') pauseOverlay(false);
   $('#vs').classList.toggle('on', view === 'hub' || view === 'act'); $('#vt').classList.toggle('on', view === 'course' || view === 'tact');
   $('#home').hidden = !(view === 'act' || view === 'tact');
   $('#home').href = view === 'tact' ? '#course' : '#hub';
@@ -12083,7 +12255,9 @@ function route() {
   if (view === 'hub') { ensureName(); renderHub(); }
   else if (view === 'course') renderCourse();
   else if (view === 'act') { ensureName(); renderScreen(); renderRail(); renderVersionBar(); presenceNow(); }
-  else { renderTeacher(); startLive(); }
+  else if (view === 'proj') { Store.data = { student: null, attempts: [], drafts: {} }; projSim = null; paceLast = ''; renderProjector(); }
+  else { renderTeacher(); startLive(); renderLiveBar(); startPaceBeat(); }
+  if (view === 'act') { paceLast = ''; paceChanged(ACT); }
   window.scrollTo({ top: 0 });
 }
 function renderVersionBar() {
