@@ -393,6 +393,7 @@ table.cgrid select{font:inherit;padding:6px 8px;border:1px solid var(--line);bor
 .skgal{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 14px}.skgal figure{margin:0;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}.skgal figcaption{font-size:12px;margin-top:3px}.skthumb .sk{stroke-width:2}.skthumb .fpath.ans{stroke-width:4}.skthumb .gl{fill:none;stroke:var(--grid)}.skthumb .gl.zero{stroke:var(--gridmaj)}.skthumb .skdot{r:3.5}.skr.yes{color:var(--ok)}.skr.close{color:var(--form)}.skr.no{color:var(--no)}.skt{margin:8px 0}
 .matwrap{display:flex;align-items:center;gap:10px;margin:6px 0}.matlab{font-size:17px}.mgrid.mat{display:grid;gap:6px;border-left:3px solid var(--ink);border-right:3px solid var(--ink);border-radius:8px;padding:6px 10px;width:max-content;max-width:100%}.mgrid.mat .mcell{padding:3px;min-width:0}.mgrid.mat .mcell .mq{display:none}.vfig .fseg.vec{stroke:var(--f1);stroke-width:3}
 body:not(.isT) .seg[aria-label="View"]{display:none}
+.csgroup{border:1px solid var(--line,#dde);border-radius:10px;padding:10px 12px;margin:8px 0}.cshead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.cshead b{margin-right:auto}.csacts{display:flex;flex-wrap:wrap;gap:4px 16px}.csacts .tog{min-width:150px}
 .lockln{font-size:13px;font-weight:500;margin-left:12px;color:var(--muted,#667)}
 </style>
 <script>/** MathLive 0.111.4 */
@@ -11415,7 +11416,7 @@ function renderRail() {
 }
 function go(i, force) {
   i = Math.max(0, Math.min(LESSON.screens.length - 1, i));
-  if (!force && typeof paceAllowed === 'function' && inStudentAct()) { const ok = paceAllowed(); if (ok && !ok.includes(i)) { paceNote(Pace.get(ACT).mode === 'follow' ? 'Your teacher is leading: stay on this screen.' : `Your teacher has opened screens ${ok[0] + 1}–${ok[ok.length - 1] + 1} for now.`); return; } }
+  if (!force && typeof paceAllowed === 'function' && inStudentAct()) { const ok = paceAllowed(); if (ok && !ok.includes(i)) { paceNote(Pace.get(ACT).mode === 'follow' ? 'Your teacher is leading: stay on this screen.' : ok.length === 1 ? 'Your teacher has opened only this screen for now.' : `Your teacher has opened screens ${ok[0] + 1}–${ok[ok.length - 1] + 1} for now.`); return; } }
   cur = i;
   Store.draft('cur', cur);
   renderScreen(); renderRail();
@@ -13136,18 +13137,19 @@ function renderHub() {
         if (!b) { row.innerHTML = `<span class="tnum">${num}</span><span class="ltitle">${esc(title)}</span><span class="soon-t">Coming soon</span>`; list.appendChild(row); return; }
         if (!b.lesson) { const rs = activityScore(b.review);
           row.innerHTML = `<span class="tnum">${num}</span><span class="ltitle">${esc(title)}</span><div class="card lesson locked" aria-disabled="true"><b>Lesson</b><span class="chip0">Coming soon</span></div>
-          <a class="card review" href="#a-${b.review}"><b>Review</b>${statusChip(rs, 'review')}<span class="bar"><i style="width:${Math.round(rs.frac * 100)}%"></i></span></a>`;
+          ${isClosed(b.review) ? `<div class="card review locked" aria-disabled="true"><b>${LOCK} Review</b><span class="chip0">Not open yet</span></div>` : `<a class="card review" href="#a-${b.review}"><b>Review</b>${statusChip(rs, 'review')}<span class="bar"><i style="width:${Math.round(rs.frac * 100)}%"></i></span></a>`}`;
           list.appendChild(row); return; }
         const ls = activityScore(b.lesson), open = reviewOpen(num), rs = activityScore(b.review);
         row.innerHTML = `<span class="tnum">${num}</span><span class="ltitle">${esc(title)}</span>
-          <a class="card lesson" href="#a-${b.lesson}"><b>Lesson</b>${statusChip(ls, 'lesson')}<span class="bar"><i style="width:${Math.round(ls.frac * 100)}%"></i><em style="left:${COURSE.passMark * 100}%"></em></span></a>
-          ${open ? `<a class="card review" href="#a-${b.review}"><b>Review</b>${statusChip(rs, 'review')}<span class="bar"><i style="width:${Math.round(rs.frac * 100)}%"></i></span></a>`
+          ${isClosed(b.lesson) ? `<div class="card lesson locked" aria-disabled="true"><b>${LOCK} Lesson</b><span class="chip0">Not open yet</span></div>` : `<a class="card lesson" href="#a-${b.lesson}"><b>Lesson</b>${statusChip(ls, 'lesson')}<span class="bar"><i style="width:${Math.round(ls.frac * 100)}%"></i><em style="left:${COURSE.passMark * 100}%"></em></span></a>`}
+          ${open && isClosed(b.review) ? `<div class="card review locked" aria-disabled="true"><b>${LOCK} Review</b><span class="chip0">Not open yet</span></div>` : open ? `<a class="card review" href="#a-${b.review}"><b>Review</b>${statusChip(rs, 'review')}<span class="bar"><i style="width:${Math.round(rs.frac * 100)}%"></i></span></a>`
                  : `<div class="card review locked" aria-disabled="true"><b>${LOCK} Review</b><span class="chip0">Opens at ${Math.round(COURSE.passMark * 100)}% on the lesson</span></div>`}`;
         list.appendChild(row);
       });
       const test = document.createElement('div'); test.className = 'testrow';
       const tAct = (COURSE.tests || {})[u.n + part];
-      if (tAct) { const ts = activityScore(tAct);
+      if (tAct && isClosed(tAct)) test.innerHTML = `<span class="tnum">${u.n}${part}</span><span class="ltitle"><b>Test ${u.n}${part}</b> · covers ${rangeLabel(half)}</span><div class="card lesson locked" aria-disabled="true"><b>${LOCK} Practice test</b><span class="chip0">Not open yet</span></div>`;
+      else if (tAct) { const ts = activityScore(tAct);
         test.innerHTML = `<span class="tnum">${u.n}${part}</span><span class="ltitle"><b>Test ${u.n}${part}</b> · covers ${rangeLabel(half)}</span><a class="card lesson" href="#a-${tAct}"><b>Practice test</b>${!ts.touched ? '<span class="chip0">Not started</span>' : ts.submitted ? `<span class="chip0 ok">Submitted · ${ts.done}/${ts.total}</span>` : '<span class="chip0 mid">In progress</span>'}</a>`; }
       else test.innerHTML = `<span class="tnum">${u.n}${part}</span><span class="ltitle"><b>Test ${u.n}${part}</b> · covers ${rangeLabel(half)}</span><span class="soon-t">Practice test coming soon</span>`;
       list.appendChild(test);
@@ -13156,7 +13158,8 @@ function renderHub() {
     host.appendChild(sec);
   });
   const fin = document.createElement('div'); fin.className = 'final';
-  if (S.finalAct) { const fs = activityScore(S.finalAct);
+  if (S.finalAct && isClosed(S.finalAct)) fin.innerHTML = `<b>${esc(S.final)}</b><div class="card lesson locked" aria-disabled="true"><b>${LOCK} Practice final</b><span class="chip0">Not open yet</span></div>`;
+  else if (S.finalAct) { const fs = activityScore(S.finalAct);
     fin.innerHTML = `<b>${esc(S.final)}</b><a class="card lesson" href="#a-${S.finalAct}"><b>Practice final</b>${!fs.touched ? '<span class="chip0">Not started</span>' : fs.submitted ? `<span class="chip0 ok">Submitted · ${fs.done}/${fs.total}</span>` : '<span class="chip0 mid">In progress</span>'}</a>`; }
   else fin.innerHTML = `<b>${esc(S.final)}</b><span class="soon-t">Final review coming soon</span>`;
   host.appendChild(fin);
@@ -13223,7 +13226,40 @@ function renderCourse() {
       <div class="scroll"><table class="grid"><thead><tr><th>Student</th>${cols.map(([lab]) => `<th>${esc(lab)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
     host.appendChild(sec);
   }
-  host.querySelectorAll('.tog input').forEach(inp => inp.onchange = () => { const u2 = G.get('unlocked', {}); u2[inp.dataset.r] = inp.checked; G.set('unlocked', u2); renderCourse(); });
+  classPanel(host);
+  host.querySelectorAll('.tog input[data-r]').forEach(inp => inp.onchange = () => { const u2 = G.get('unlocked', {}); u2[inp.dataset.r] = inp.checked; G.set('unlocked', u2); renderCourse(); });
+}
+
+// ---------- teacher: student access panel (writes settings.json) ----------
+const GH_EDIT = 'https://github.com/karlmathpi/classes/edit/main/settings.json', GH_NEW = 'https://github.com/karlmathpi/classes/new/main?filename=settings.json';
+let classDraft = null;
+function classPanel(host) {
+  if (!classDraft) classDraft = JSON.parse(JSON.stringify(CLASS));
+  const unitActs = (u) => { const out = []; halvesOf(u).forEach((half, hi) => { const part = String.fromCharCode(65 + hi);
+      half.forEach(([num]) => { const b = COURSE.built[num]; if (!b) return; if (b.lesson) out.push([b.lesson, `${num} lesson`]); out.push([b.review, `${num} review`]); });
+      const t = (COURSE.tests || {})[u.n + part]; if (t) out.push([t, `Practice test ${u.n}${part}`]); }); return out; };
+  const groups = [];
+  COURSE.semesters.forEach(S => { S.units.forEach(n => { const u = COURSE.units.find(x => x.n === n); groups.push([`Unit ${u.n}: ${u.title}`, unitActs(u)]); }); if (S.finalAct) groups.push([S.final, [[S.finalAct, 'Practice final']]]); });
+  const closed = () => new Set(classDraft.closed || []);
+  const sec = document.createElement('section'); sec.className = 'unit classset';
+  const nClosed = (CLASS.closed || []).length;
+  sec.innerHTML = `<h3>Student access</h3>
+    <p class="small muted">${CLASS_OK ? `On the site now: <b>${nClosed}</b> activit${nClosed === 1 ? 'y' : 'ies'} closed. Students’ browsers check every 30 seconds.` : 'There’s no settings.json on the site yet, so everything is open.'}
+    To change it: choose below, click <b>Copy settings</b>, open <a href="${GH_EDIT}" target="_blank" rel="noopener">settings.json on GitHub</a> (the first time, <a href="${GH_NEW}" target="_blank" rel="noopener">create it</a> instead), replace everything in it with what you copied, and click <b>Commit changes</b>. Students see the change within about a minute. Closed activities show as “Not open yet”; you can still open everything on your unlocked browser.</p>
+    ${groups.map(([name, acts], gi) => `<div class="csgroup"><div class="cshead"><b>${esc(name)}</b> <button class="ghost sm" data-all="${gi}" data-v="1">Open all</button><button class="ghost sm" data-all="${gi}" data-v="0">Close all</button></div>
+      <div class="csacts">${acts.map(([act, lab]) => `<label class="tog"><input type="checkbox" data-open="${act}" ${closed().has(act) ? '' : 'checked'}> ${esc(lab)}</label>`).join('')}</div></div>`).join('')}
+    <div class="act"><button class="primary" id="cscopy">Copy settings</button> <a class="ghost sm" href="${GH_EDIT}" target="_blank" rel="noopener">Open settings.json on GitHub</a> <span class="small muted" id="csmsg"></span></div>
+    <details class="small"><summary>Show the settings text</summary><pre id="csjson"></pre></details>`;
+  host.appendChild(sec);
+  const out = () => JSON.stringify({ closed: classDraft.closed || [], upTo: classDraft.upTo || {} }, null, 2);
+  const show = () => { $('#csjson', sec).textContent = out(); $('#csmsg', sec).textContent = ''; };
+  const setAct = (act, open) => { const L = closed(); open ? L.delete(act) : L.add(act); classDraft.closed = [...L]; };
+  sec.querySelectorAll('[data-open]').forEach(c => c.onchange = () => { setAct(c.dataset.open, c.checked); show(); });
+  sec.querySelectorAll('[data-all]').forEach(btn => btn.onclick = () => { const open = btn.dataset.v === '1'; groups[+btn.dataset.all][1].forEach(([act]) => setAct(act, open));
+    btn.closest('.csgroup').querySelectorAll('[data-open]').forEach(c => { c.checked = open; }); show(); });
+  $('#cscopy', sec).onclick = async () => { const t = out(); let ok = false; try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {}
+    $('#csmsg', sec).textContent = ok ? 'Copied. Now paste it into settings.json on GitHub and commit.' : 'Copying didn’t work here. Open “Show the settings text” below and copy it by hand.'; if (!ok) sec.querySelector('details').open = true; };
+  show();
 }
 
 // ---------- review versions ----------
@@ -13246,7 +13282,9 @@ const PROJ = location.hash.startsWith('#p-');
 const Pace = {
   key: (act) => 'mm-pace-' + act,
   raw(act) { try { return JSON.parse(localStorage.getItem(this.key(act)) || 'null'); } catch (e) { return null; } },
-  get(act) { const s = this.raw(act); return s && Date.now() - (s.ts || 0) < PACE_TTL ? s : null; },
+  get(act) { const s = this.raw(act); if (s && Date.now() - (s.ts || 0) < PACE_TTL) return s;
+    const n = inStudentAct() && !isTeacher() ? (CLASS.upTo || {})[act] : null; // screen limit from settings.json
+    return n > 0 ? { on: true, mode: 'range', from: 0, to: n - 1, cur: 0, paused: false, reveal: {}, results: {}, fromFile: true } : null; },
   set(act, patch) {
     const s = { on: false, mode: 'follow', from: 0, to: 0, cur: 0, paused: false, reveal: {}, results: {}, ...(this.raw(act) || {}), ...patch, ts: Date.now() };
     try { localStorage.setItem(this.key(act), JSON.stringify(s)); } catch (e) {}
@@ -13385,6 +13423,20 @@ function renderProjector() {
   });
   pauseOverlay(!!s.paused, 'Paused');
 }
+// ---------- class settings (settings.json next to index.html): closed activities and screen limits, read by every student's browser ----------
+let CLASS = { closed: [], upTo: {} }, CLASS_OK = false, CLASS_SIG = '';
+const isClosed = (act) => !!act && !isTeacher() && (CLASS.closed || []).includes(act);
+async function loadClass() {
+  try {
+    const r = await fetch('settings.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 0;
+    const j = await r.json(); CLASS = { closed: Array.isArray(j.closed) ? j.closed : [], upTo: j.upTo && typeof j.upTo === 'object' ? j.upTo : {} }; CLASS_OK = true;
+  } catch (e) { return; }
+  const sig = JSON.stringify(CLASS); if (sig === CLASS_SIG) return; CLASS_SIG = sig;
+  if (document.body.classList.contains('hview')) renderHub();
+  else if (document.body.classList.contains('aview')) { if (isClosed(ACT)) { location.hash = '#hub'; return; } paceLast = ''; paceChanged(ACT); }
+  else if (document.body.classList.contains('cview')) renderCourse();
+}
+setInterval(loadClass, 30000); loadClass();
 // ---------- teacher lock: the teacher pages open only in a browser unlocked with the private link (#unlock-<key>) ----------
 const cyrb53 = (s, seed = 0) => { let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
   h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return 4294967296 * (2097151 & h2) + (h1 >>> 0); };
@@ -13401,6 +13453,7 @@ function route() {
   else if (h.startsWith('a-') && ACTS[h.slice(2)]) { view = 'act'; act = h.slice(2); }
   else if (h.startsWith('t-') && ACTS[h.slice(2)]) { view = 'tact'; act = h.slice(2); }
   else if (h.startsWith('p-') && ACTS[h.slice(2)]) { view = 'proj'; act = h.slice(2); }
+  if (view === 'act' && isClosed(act)) { location.hash = '#hub'; return; }
   // a locked review sends the student back to the hub
   if (view === 'act' && lessonOf(act)) {
     const topic = Object.keys(COURSE.built).find(k => COURSE.built[k].review === act);
